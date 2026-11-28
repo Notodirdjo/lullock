@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lullock — a bedtime puzzle that dims you to sleep</title>
+<meta name="description" content="One slow rotating puzzle. The moon turns home, the night dims, the lullaby quiets, and the session closes on a short breathing cue. No score, no timer, no fail state.">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main id="scene" aria-label="Lullock, a bedtime puzzle">
+    <!-- the night sky -->
+    <div id="sky-gradient" aria-hidden="true"></div>
+    <canvas id="stars" aria-hidden="true"></canvas>
+
+    <!-- slow clouds, drifting across the moon's sky -->
+    <div class="cloud cloud-1" aria-hidden="true"></div>
+    <div class="cloud cloud-2" aria-hidden="true"></div>
+
+    <!-- the socket: the hollow crescent the moon is turning home to -->
+    <div id="moon-anchor" aria-hidden="true">
+      <svg id="moon-socket" viewBox="0 0 200 200" role="presentation">
+        <defs>
+          <mask id="socket-cut">
+            <rect width="200" height="200" fill="white"></rect>
+            <circle cx="132" cy="78" r="76" fill="black"></circle>
+          </mask>
+        </defs>
+        <circle cx="100" cy="100" r="86" fill="none" stroke="#f7e8c3" stroke-opacity="0.55"
+                stroke-width="2" stroke-dasharray="3 9" stroke-linecap="round"
+                mask="url(#socket-cut)"></circle>
+      </svg>
+
+      <!-- the piece: one crescent moon, turned by the player -->
+      <div id="moon-piece" tabindex="0" role="slider"
+           aria-label="The moon. Drag it, or use the left and right arrow keys, to turn it into its socket."
+           aria-valuemin="-137" aria-valuemax="137" aria-valuenow="-137"
+           aria-valuetext="137 degrees from home">
+        <svg viewBox="0 0 200 200" role="presentation">
+          <defs>
+            <mask id="piece-cut">
+              <rect width="200" height="200" fill="white"></rect>
+              <circle cx="132" cy="78" r="76" fill="black"></circle>
+            </mask>
+          </defs>
+          <circle cx="100" cy="100" r="86" fill="#f7e8c3" mask="url(#piece-cut)"></circle>
+          <circle cx="72" cy="86" r="7" fill="#e8d5a4" opacity="0.55" mask="url(#piece-cut)"></circle>
+          <circle cx="88" cy="122" r="5" fill="#e8d5a4" opacity="0.45" mask="url(#piece-cut)"></circle>
+          <circle cx="62" cy="122" r="4" fill="#e8d5a4" opacity="0.4" mask="url(#piece-cut)"></circle>
+        </svg>
+      </div>
+    </div>
+
+    <!-- rooftops: the town falling asleep below -->
+    <svg id="rooftops" viewBox="0 0 1200 220" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+      <path d="M0 220 L0 170 L120 120 L240 170 L360 110 L480 170 L600 130 L720 175 L840 115 L960 170 L1080 130 L1200 175 L1200 220 Z"
+            fill="#141831"></path>
+      <rect x="700" y="96" width="26" height="52" fill="#141831"></rect>
+      <g id="chimney-smoke">
+        <circle cx="713" cy="88" r="7" fill="#c9c4e8" opacity="0.25"></circle>
+        <circle cx="721" cy="70" r="9" fill="#c9c4e8" opacity="0.16"></circle>
+        <circle cx="713" cy="50" r="11" fill="#c9c4e8" opacity="0.09"></circle>
+      </g>
+      <!-- the last lit window in the street; it goes out as you do -->
+      <g id="lit-window">
+        <rect x="392" y="138" width="26" height="34" rx="3" fill="#ffd98a"></rect>
+        <line x1="405" y1="138" x2="405" y2="172" stroke="#141831" stroke-width="2"></line>
+        <line x1="392" y1="155" x2="418" y2="155" stroke="#141831" stroke-width="2"></line>
+      </g>
+      <!-- the cat, already asleep on the roof -->
+      <path d="M880 168 q10 -14 26 -12 q14 2 12 12 q-2 8 -18 8 q-16 0 -20 -8 Z" fill="#0d1024"></path>
+      <circle cx="908" cy="154" r="7" fill="#0d1024"></circle>
+      <path d="M902 148 l3 -6 3 6 Z" fill="#0d1024"></path>
+      <path d="M910 148 l3 -6 3 6 Z" fill="#0d1024"></path>
+    </svg>
+
+    <!-- the dusk veil: one number, darkening the whole scene as you play -->
+    <div id="dusk-veil" aria-hidden="true"></div>
+
+    <!-- words for the night -->
+    <p id="caption" aria-live="polite">Turn the moon home…</p>
+    <p id="hint">Drag the moon &nbsp;·&nbsp; or use &larr; &rarr;</p>
+
+    <button id="mute-button" type="button" aria-pressed="false">Sound on</button>
+  </main>
+
+  <!-- welcome -->
+  <section id="welcome" aria-label="Welcome">
+    <div class="welcome-card">
+      <p class="welcome-over">a bedtime puzzle</p>
+      <h1>Lullock</h1>
+      <p class="welcome-sub">One slow turn. The moon finds its bed,<br>
+        the night dims, the lullaby quiets —<br>
+        and the session ends on a breath.</p>
+      <p class="welcome-note">No score. No timer. No fail state.<br>Sound on, gently.</p>
+      <button id="begin-button" type="button">Begin winding down</button>
+    </div>
+  </section>
+
+  <!-- the closing breathing cue -->
+  <section id="breath" aria-label="Breathing cue">
+    <div id="breath-circle" aria-hidden="true"></div>
+    <p id="breath-label">Breathe in…</p>
+    <p id="breath-count">Breath 1 of 3</p>
+  </section>
+
+  <!-- goodnight -->
+  <section id="goodnight" aria-label="Goodnight">
+    <div class="goodnight-card">
+      <svg viewBox="0 0 200 200" class="goodnight-moon" aria-hidden="true">
+        <defs>
+          <mask id="goodnight-cut">
+            <rect width="200" height="200" fill="white"></rect>
+            <circle cx="132" cy="78" r="76" fill="black"></circle>
+          </mask>
+        </defs>
+        <circle cx="100" cy="100" r="86" fill="#f7e8c3" mask="url(#goodnight-cut)"></circle>
+      </svg>
+      <h2>Goodnight.</h2>
+      <p>Sleep well — the moon is home.</p>
+      <button id="again-button" type="button">Wind down again</button>
+    </div>
+  </section>
+
+  <script src="src/config.js"></script>
+  <script src="src/audio.js"></script>
+  <script src="src/sky.js"></script>
+  <script src="src/puzzle.js"></script>
+  <script src="src/breath.js"></script>
+  <script src="src/main.js"></script>
+</body>
+</html>

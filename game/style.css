@@ -1,0 +1,341 @@
+/* Lullock — a calm, low-contrast night. Nothing here flashes, jumps or
+   shouts: the palette stays soft as the scene darkens, and the only motion
+   is slow — clouds, smoke, twinkling stars, a turning moon. */
+
+:root {
+  --cream: #f2ead6;
+  --cream-dim: #cfc6ae;
+  --moon: #f7e8c3;
+  --night-deep: #05081e;
+  --ink: #141831;
+}
+
+* { box-sizing: border-box; }
+
+html, body {
+  margin: 0;
+  padding: 0;
+  height: 100%;
+  overflow: hidden;
+  background: #1b2340;
+  color: var(--cream);
+  font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+
+#scene {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+/* the sky: dusk violet at the top, deep indigo where the roofs sit */
+#sky-gradient {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, #232c52 0%, #2c2a4e 48%, #4a3a5e 78%, #54415f 100%);
+}
+
+#stars {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+/* clouds: two soft blurs, crossing the sky over two slow minutes */
+.cloud {
+  position: absolute;
+  border-radius: 50%;
+  background: radial-gradient(ellipse at center, rgba(190, 188, 224, 0.14) 0%, rgba(190, 188, 224, 0) 70%);
+  filter: blur(6px);
+  pointer-events: none;
+}
+.cloud-1 { width: 44vmin; height: 12vmin; top: 16%; left: 6%; animation: drift 140s ease-in-out infinite alternate; }
+.cloud-2 { width: 56vmin; height: 14vmin; top: 52%; left: 52%; animation: drift 180s ease-in-out infinite alternate-reverse; }
+@keyframes drift {
+  from { transform: translateX(-4vmin); }
+  to { transform: translateX(6vmin); }
+}
+
+/* the moon's place in the sky: socket and piece share one anchor so the
+   fit is exact when the piece turns home */
+#moon-anchor {
+  position: absolute;
+  left: 50%;
+  top: 33%;
+  width: min(46vmin, 380px);
+  aspect-ratio: 1;
+  transform: translate(-50%, -50%);
+  z-index: 4;
+}
+
+#moon-socket {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  transition: opacity 1.2s ease;
+}
+#moon-socket.is-filled { opacity: 0.25; }
+
+#moon-piece {
+  position: absolute;
+  inset: 0;
+  cursor: grab;
+  touch-action: none;
+  outline: none;
+  /* the glow softens as the night deepens; --moon-glow comes from puzzle.js */
+  filter: drop-shadow(0 0 calc(18px * var(--moon-glow, 1)) rgba(247, 232, 195, 0.55));
+  will-change: transform;
+}
+#moon-piece.is-held { cursor: grabbing; }
+#moon-piece:focus-visible {
+  outline: 2px solid rgba(242, 234, 214, 0.7);
+  outline-offset: 10px;
+  border-radius: 50%;
+}
+#moon-piece.is-settled {
+  /* a warm halo that stays once the moon is home */
+  filter: drop-shadow(0 0 26px rgba(247, 232, 195, 0.65));
+  animation: settle-glow 2.4s ease-out 1;
+}
+@keyframes settle-glow {
+  0% { filter: drop-shadow(0 0 18px rgba(247, 232, 195, 0.55)); }
+  40% { filter: drop-shadow(0 0 46px rgba(247, 232, 195, 0.9)); }
+  100% { filter: drop-shadow(0 0 26px rgba(247, 232, 195, 0.65)); }
+}
+#moon-piece svg, #moon-socket { display: block; width: 100%; height: 100%; }
+
+/* the town below: rooftops, one lit window, a sleeping cat, chimney smoke */
+#rooftops {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: 100%;
+  height: 24vh;
+  z-index: 3;
+}
+#lit-window { opacity: calc(1 - var(--night, 0) * 0.75); }
+#chimney-smoke circle { animation: smoke 9s ease-in-out infinite alternate; }
+#chimney-smoke circle:nth-child(2) { animation-delay: -3s; }
+#chimney-smoke circle:nth-child(3) { animation-delay: -6s; }
+@keyframes smoke {
+  from { transform: translateY(0); opacity: 0.25; }
+  to { transform: translateY(-6px); opacity: 0.08; }
+}
+
+/* the dusk veil: the whole scene darkens through this one layer */
+#dusk-veil {
+  position: absolute;
+  inset: 0;
+  background: var(--night-deep);
+  opacity: 0;
+  pointer-events: none;
+  z-index: 5;
+}
+
+/* words for the night */
+#caption {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 58%;
+  margin: 0;
+  text-align: center;
+  font-family: Georgia, "Times New Roman", serif;
+  font-style: italic;
+  font-size: clamp(18px, 2.6vmin, 26px);
+  letter-spacing: 0.04em;
+  color: var(--cream);
+  text-shadow: 0 1px 12px rgba(5, 8, 30, 0.8);
+  z-index: 6;
+  pointer-events: none;
+  /* the session's words wait for the session: hidden on the title screen */
+  opacity: 0;
+  transition: opacity 1s ease;
+}
+
+#hint {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 18px;
+  margin: 0;
+  text-align: center;
+  font-size: 13px;
+  letter-spacing: 0.14em;
+  color: var(--cream-dim);
+  opacity: 0;
+  transition: opacity 1s ease;
+  z-index: 6;
+  pointer-events: none;
+}
+body.is-playing #caption { opacity: 1; }
+body.is-playing #hint { opacity: 0.85; }
+
+#mute-button {
+  position: absolute;
+  top: 16px;
+  right: 16px;
+  z-index: 25;
+  background: rgba(10, 13, 36, 0.45);
+  color: var(--cream);
+  border: 1px solid rgba(242, 234, 214, 0.35);
+  border-radius: 999px;
+  padding: 8px 16px;
+  font-size: 13px;
+  letter-spacing: 0.08em;
+  cursor: pointer;
+}
+#mute-button:hover { border-color: rgba(242, 234, 214, 0.7); }
+
+/* ---- welcome --------------------------------------------------------- */
+#welcome {
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(8, 10, 28, 0.6);
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+  transition: opacity 1.2s ease;
+}
+body.is-playing #welcome { opacity: 0; pointer-events: none; visibility: hidden; }
+
+.welcome-card { text-align: center; padding: 24px; max-width: 560px; }
+.welcome-over {
+  margin: 0 0 10px;
+  font-size: 13px;
+  letter-spacing: 0.32em;
+  text-transform: uppercase;
+  color: var(--cream-dim);
+}
+.welcome-card h1 {
+  margin: 0 0 18px;
+  font-family: Georgia, "Times New Roman", serif;
+  font-weight: 400;
+  font-size: clamp(52px, 11vmin, 96px);
+  letter-spacing: 0.06em;
+  color: var(--cream);
+}
+.welcome-sub {
+  margin: 0 0 20px;
+  font-family: Georgia, "Times New Roman", serif;
+  font-style: italic;
+  font-size: clamp(17px, 2.4vmin, 22px);
+  line-height: 1.65;
+  color: var(--cream);
+}
+.welcome-note {
+  margin: 0 0 28px;
+  font-size: 13px;
+  line-height: 1.7;
+  letter-spacing: 0.1em;
+  color: var(--cream-dim);
+}
+
+button {
+  font-family: inherit;
+}
+#begin-button, #again-button {
+  background: transparent;
+  color: var(--cream);
+  border: 1px solid rgba(242, 234, 214, 0.6);
+  border-radius: 999px;
+  padding: 14px 34px;
+  font-size: 16px;
+  letter-spacing: 0.06em;
+  cursor: pointer;
+  transition: background 0.6s ease, border-color 0.6s ease;
+}
+#begin-button:hover, #again-button:hover {
+  background: rgba(242, 234, 214, 0.12);
+  border-color: var(--cream);
+}
+
+/* ---- the breathing cue ------------------------------------------------ */
+#breath {
+  position: fixed;
+  inset: 0;
+  z-index: 15;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 1.6s ease;
+}
+body.is-breathing #breath { opacity: 1; }
+
+/* while you breathe, the session's words step aside for the cue's */
+body.is-breathing #caption,
+body.is-breathing #hint {
+  opacity: 0;
+  transition: opacity 1.2s ease;
+}
+
+/* the breathing circle frames the moon itself: you breathe with it */
+#breath-circle {
+  position: absolute;
+  left: 50%;
+  top: 33%;
+  width: min(58vmin, 470px);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(247, 232, 195, 0.16) 0%, rgba(247, 232, 195, 0.05) 58%, rgba(247, 232, 195, 0) 72%);
+  border: 1.5px solid rgba(247, 232, 195, 0.75);
+  transform: translate(-50%, -50%) scale(0.82);
+  will-change: transform;
+}
+
+#breath-label {
+  position: relative;
+  margin: 30vh 0 0;
+  font-family: Georgia, "Times New Roman", serif;
+  font-style: italic;
+  font-size: clamp(24px, 3.4vmin, 34px);
+  letter-spacing: 0.05em;
+  color: var(--cream);
+  text-shadow: 0 1px 14px rgba(5, 8, 30, 0.9);
+}
+#breath-count {
+  position: relative;
+  margin: 12px 0 0;
+  font-size: 13px;
+  letter-spacing: 0.22em;
+  color: var(--cream-dim);
+}
+
+/* ---- goodnight -------------------------------------------------------- */
+#goodnight {
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(5, 8, 30, 0.55);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 2s ease;
+}
+body.is-goodnight #goodnight { opacity: 1; pointer-events: auto; }
+.goodnight-card { text-align: center; padding: 24px; }
+.goodnight-moon { width: 84px; height: 84px; margin-bottom: 8px; }
+.goodnight-card h2 {
+  margin: 0 0 10px;
+  font-family: Georgia, "Times New Roman", serif;
+  font-weight: 400;
+  font-size: clamp(40px, 8vmin, 64px);
+  letter-spacing: 0.05em;
+}
+.goodnight-card p { margin: 0 0 26px; font-family: Georgia, "Times New Roman", serif; font-style: italic; font-size: 18px; color: var(--cream-dim); }
+
+@media (prefers-reduced-motion: reduce) {
+  .cloud, #chimney-smoke circle { animation: none; }
+}
